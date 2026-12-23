@@ -54,7 +54,7 @@ The table below compares the AMD Instinct MI350P against our Dell XE9680 (H200 S
 | **Architecture** | AMD CDNA 4 (3nm / 6nm) | NVIDIA Hopper (GH100) | NVIDIA Hopper (GH100) |
 | **Host Platform & Density** | Standard PCIe Enterprise Server | Dell XE9680 (6U, 8× GPUs/node) | Dell XE8640 (4U, 4× GPUs/node) |
 | **Form Factor** | PCIe Gen5 x16 (FHFL Dual-Slot) | SXM5 (HGX 8-GPU Baseboard) | SXM5 (HGX 4-GPU Baseboard) |
-| **VRAM Capacity & Type** | **144 GB HBM3E** | **141 GB HBM3e** | **80 GB HBM3** |
+| **VRAM Capacity & Type** | **144 GB HBM3e** | **141 GB HBM3e** | **80 GB HBM3** |
 | **Peak Memory Bandwidth** | Up to **4.0 TB/s** | **4.8 TB/s** | **~3.35 TB/s** |
 | **GPU-to-GPU Interconnect** | PCIe Gen5 x16 (~128 GB/s bidir.) | NVLink 4 / NVSwitch (900 GB/s bidir.) | NVLink 4 Mesh (900 GB/s bidir.) |
 | **Power (TBP / TDP)** | **600W** (configurable down to **450W**) | **~700W** | **~700W** |
@@ -68,6 +68,7 @@ The table below compares the AMD Instinct MI350P against our Dell XE9680 (H200 S
 1. **Single-Card Memory Parity (MI350P vs. H200):** At **144 GB** vs. **141 GB**, the MI350P and H200 sit in the same memory tier. Both can comfortably host a 70B model in FP8 (~70 GB weights) on a **single GPU** with ~65–70 GB left over for large KV caches and high batch sizes. By contrast, the **80 GB H100** leaves almost no KV cache headroom for 70B FP8 on a single card, forcing smaller context limits or `TP=2`.
 2. **Decode Bandwidth vs. Prefill Compute:** LLM token generation (decode) at low-to-moderate batch sizes is strictly **memory-bandwidth bound**, favoring the H200's 4.8 TB/s over the MI350P's 4.0 TB/s and the H100's 3.35 TB/s. Prompt processing (prefill) and high-concurrency batching shift toward **compute bound**, where CDNA 4's higher peak FP8 TFLOPS and native **MXFP6 / MXFP4** microscaling formats can shine.
 3. **Power Flexibility:** The MI350P operates at a 600W ceiling (100W lower than SXM H100/H200) and supports soft-capping down to **450W** for power- or airflow-constrained racks. Evaluating tokens-per-watt at both 600W and 450W reveals how gracefully performance scales with power limits.
+4. **Business Case (`TP=1` vs. `TP >= 2`):** On **multi-GPU workloads (`TP >= 2`)**, lowest-latency FP8 decode, or turnkey CUDA/NIM deployments, the **HGX H200 SXM** wins outright. The **MI350P** makes its strongest business case when most production traffic runs **`TP=1`** (models fitting on a single card, including larger models via native **MXFP4**)—where you avoid paying for an 8-GPU NVSwitch HGX chassis, scale in smaller 1/2/4-GPU PCIe increments, lower rack power/cooling OpEx, and gain multi-vendor procurement leverage on **cost per million tokens**.
 
 ---
 
@@ -192,7 +193,7 @@ Hardware benchmarks alone frequently miss operational blockers. Dedicate time to
 * **Kubernetes Scheduling & Telemetry:**
   * Test scheduling integration with **AMD GPU Operator / Resource Manager** or **Kueue**.
   * Compare Prometheus metrics exported by **AMD Device Metrics Exporter (`amd-smi`)** against our existing **NVIDIA DCGM** dashboards (utilization, HBM temperature, power draw, ECC errors, throttling flags).
-* **Hardware Partitioning (Multi-Tenancy):** The MI350P supports **up to 4 isolated compute/memory partitions** (~36 GB HBM3E per partition in `CPX` mode). Benchmark 4× concurrent small (~8B) model instances across partitions on one MI350P and compare operational isolation and aggregate throughput against NVIDIA MIG on H100/H200.
+* **Hardware Partitioning (Multi-Tenancy):** The MI350P supports **up to 4 isolated compute/memory partitions** (~36 GB HBM3e per partition in `CPX` mode). Benchmark 4× concurrent small (~8B) model instances across partitions on one MI350P and compare operational isolation and aggregate throughput against NVIDIA MIG on H100/H200.
 
 ---
 
